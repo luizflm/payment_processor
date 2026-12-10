@@ -73,25 +73,17 @@ func (c *Cache[V]) SetTTL(key string, value V, ttl time.Duration) error {
 }
 
 // Get returns the value for key if it exists.
-func (c *Cache[V]) Get(key string) (V, bool, error) {
-	var zero V
-	if c.closed.Load() {
-		return zero, false, ErrClosed
-	}
-	if key == "" {
-		return zero, false, ErrInvalidKey
-	}
-
+func (c *Cache[V]) Get(key string) (V, bool) {
 	s := c.shardFor(key)
 	s.mu.RLock()
-	v, ok := s.items[key]
+	e, ok := s.items[key]
 	s.mu.RUnlock()
 
-	if !ok || c.now().After(v.expiresAt) {
-		return zero, false, nil
+	if !ok || c.now().After(e.expiresAt) {
+		var zero V
+		return zero, false
 	}
-
-	return v.value, true, nil
+	return e.value, true
 }
 
 // Set sets the value for key.
